@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Sistema Autor Libro</title>
+</head>
+<body>
+    <h2>Autores</h2>
+    
+    <input type="text" id="buscarId" placeholder="Buscar por ID">
+    <button onclick="buscarAutor()">Buscar</button>
+    <button onclick="cargarAutores()">Mostrar Todos</button>
+    
+    <h3 id="tituloFormAutor">Agregar Autor</h3>
+    <form id="formAutor">
+        <input type="text" id="autorId" placeholder="ID" required>
+        <input type="text" id="autorNombre" placeholder="Nombre" required>
+        <input type="text" id="autorEmail" placeholder="Email" required>
+        <button type="submit" id="btnGuardarAutor">Guardar</button>
+        <button type="button" id="btnCancelarAutor" onclick="cancelarAutor()" style="display:none;">Cancelar</button>
+    </form>
+    
+    <table border="1" id="tablaAutores">
+        <tr>
+            <th>ID</th>
+            <th>Nombre</th>
+            <th>Email</th>
+            <th>Acciones</th>
+        </tr>
+    </table>
+    
+    <h2>Libros</h2>
+    
+    <h3 id="tituloFormLibro">Agregar Libro</h3>
+    <form id="formLibro">
+        <input type="text" id="libroId" placeholder="ID" required>
+        <input type="text" id="libroTitulo" placeholder="Título" required>
+        <select id="libroAutorId" required>
+            <option value="">Seleccionar Autor</option>
+        </select>
+        <button type="submit" id="btnGuardarLibro">Guardar</button>
+        <button type="button" id="btnCancelarLibro" onclick="cancelarLibro()" style="display:none;">Cancelar</button>
+    </form>
+    
+    <table border="1" id="tablaLibros">
+        <tr>
+            <th>ID</th>
+            <th>Título</th>
+            <th>ID Autor</th>
+            <th>Acciones</th>
+        </tr>
+    </table>
+
+    <script>
+        const API = 'http://localhost:8081';
+        
+        function cargarAutores() {
+            fetch(`${API}/SvAutor`)
+                .then(res => {
+                    console.log('Status autores:', res.status);
+                    return res.json();
+                })
+                .then(data => {
+                    console.log('Autores:', data);
+                    const tbody = document.querySelector('#tablaAutores');
+                    tbody.innerHTML = '<tr><th>ID</th><th>Nombre</th><th>Email</th><th>Acciones</th></tr>';
+                    data.forEach(a => {
+                        tbody.innerHTML += `<tr>
+                            <td>${a.id}</td>
+                            <td>${a.nombre}</td>
+                            <td>${a.email}</td>
+                            <td>
+                                <button onclick="editarAutor('${a.id}', '${a.nombre}', '${a.email}')">Editar</button>
+                                <button onclick="eliminarAutor('${a.id}')">Eliminar</button>
+                            </td>
+                        </tr>`;
+                    });
+                    
+                    const select = document.getElementById('libroAutorId');
+                    select.innerHTML = '<option value="">Seleccionar Autor</option>';
+                    data.forEach(a => {
+                        select.innerHTML += `<option value="${a.id}">${a.nombre}</option>`;
+                    });
+                })
+                .catch(err => {
+                    console.error('Error cargando autores:', err);
+                });
+        }
+        
+        function buscarAutor() {
+            const id = document.getElementById('buscarId').value;
+            if (!id) return;
+            fetch(`${API}/SvAutor?id=${id}`)
+                .then(res => res.json())
+                .then(data => {
+                    console.log('Buscar autor:', data);
+                    const tbody = document.querySelector('#tablaAutores');
+                    tbody.innerHTML = '<tr><th>ID</th><th>Nombre</th><th>Email</th><th>Acciones</th></tr>';
+                    data.forEach(a => {
+                        tbody.innerHTML += `<tr>
+                            <td>${a.id}</td>
+                            <td>${a.nombre}</td>
+                            <td>${a.email}</td>
+                            <td>
+                                <button onclick="editarAutor('${a.id}', '${a.nombre}', '${a.email}')">Editar</button>
+                                <button onclick="eliminarAutor('${a.id}')">Eliminar</button>
+                            </td>
+                        </tr>`;
+                    });
+                })
+                .catch(err => {
+                    console.error('Error buscando autor:', err);
+                });
+        }
+        
+        function cargarLibros() {
+            fetch(`${API}/SvLibro`)
+                .then(res => {
+                    console.log('Status libros:', res.status);
+                    return res.json();
+                })
+                .then(data => {
+                    console.log('Libros:', data);
+                    const tbody = document.querySelector('#tablaLibros');
+                    tbody.innerHTML = '<tr><th>ID</th><th>Título</th><th>ID Autor</th><th>Acciones</th></tr>';
+                    data.forEach(l => {
+                        tbody.innerHTML += `<tr>
+                            <td>${l.id}</td>
+                            <td>${l.titulo}</td>
+                            <td>${l.idAutor}</td>
+                            <td>
+                                <button onclick="editarLibro('${l.id}', '${l.titulo}', '${l.idAutor}')">Editar</button>
+                                <button onclick="eliminarLibro('${l.id}')">Eliminar</button>
+                            </td>
+                        </tr>`;
+                    });
+                })
+                .catch(err => {
+                    console.error('Error cargando libros:', err);
+                });
+        }
+        
+        let modoEdicionAutor = false;
+        let idAutorOriginal = null;
+        
+        document.getElementById('formAutor').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const autor = {
+                id: document.getElementById('autorId').value,
+                nombre: document.getElementById('autorNombre').value,
+                email: document.getElementById('autorEmail').value
+            };
+            console.log('Enviando autor:', autor);
+            
+            const metodo = modoEdicionAutor ? 'PUT' : 'POST';
+            const url = modoEdicionAutor ? `${API}/SvAutor?id=${idAutorOriginal}&nombre=${autor.nombre}&email=${autor.email}` : `${API}/SvAutor`;
+            
+            fetch(url, {
+                method: metodo,
+                headers: {'Content-Type': 'application/json'},
+                body: metodo === 'POST' ? JSON.stringify(autor) : null
+            })
+            .then(res => {
+                console.log('Status:', res.status);
+                return res.json();
+            })
+            .then(data => {
+                console.log('Respuesta:', data);
+                cargarAutores();
+                cancelarAutor();
+            })
+            .catch(err => {
+                console.error('Error:', err);
+            });
+        });
+        
+        function editarAutor(id, nombre, email) {
+            modoEdicionAutor = true;
+            idAutorOriginal = id;
+            document.getElementById('autorId').value = id;
+            document.getElementById('autorNombre').value = nombre;
+            document.getElementById('autorEmail').value = email;
+            document.getElementById('autorId').readOnly = true;
+            document.getElementById('tituloFormAutor').textContent = 'Editar Autor';
+            document.getElementById('btnGuardarAutor').textContent = 'Actualizar';
+            document.getElementById('btnCancelarAutor').style.display = 'inline';
+        }
+        
+        function cancelarAutor() {
+            modoEdicionAutor = false;
+            idAutorOriginal = null;
+            document.getElementById('formAutor').reset();
+            document.getElementById('autorId').readOnly = false;
+            document.getElementById('tituloFormAutor').textContent = 'Agregar Autor';
+            document.getElementById('btnGuardarAutor').textContent = 'Guardar';
+            document.getElementById('btnCancelarAutor').style.display = 'none';
+        }
+        
+        let modoEdicionLibro = false;
+        let idLibroOriginal = null;
+        
+        document.getElementById('formLibro').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const libro = {
+                id: document.getElementById('libroId').value,
+                titulo: document.getElementById('libroTitulo').value,
+                idAutor: document.getElementById('libroAutorId').value
+            };
+            console.log('Enviando libro:', libro);
+            
+            const metodo = modoEdicionLibro ? 'PUT' : 'POST';
+            const url = modoEdicionLibro ? `${API}/SvLibro?id=${idLibroOriginal}&titulo=${libro.titulo}&id_autor=${libro.idAutor}` : `${API}/SvLibro`;
+            
+            fetch(url, {
+                method: metodo,
+                headers: {'Content-Type': 'application/json'},
+                body: metodo === 'POST' ? JSON.stringify(libro) : null
+            })
+            .then(res => {
+                console.log('Status:', res.status);
+                return res.json();
+            })
+            .then(data => {
+                console.log('Respuesta:', data);
+                cargarLibros();
+                cancelarLibro();
+            })
+            .catch(err => {
+                console.error('Error:', err);
+            });
+        });
+        
+        function editarLibro(id, titulo, idAutor) {
+            modoEdicionLibro = true;
+            idLibroOriginal = id;
+            document.getElementById('libroId').value = id;
+            document.getElementById('libroTitulo').value = titulo;
+            document.getElementById('libroAutorId').value = idAutor;
+            document.getElementById('libroId').readOnly = true;
+            document.getElementById('tituloFormLibro').textContent = 'Editar Libro';
+            document.getElementById('btnGuardarLibro').textContent = 'Actualizar';
+            document.getElementById('btnCancelarLibro').style.display = 'inline';
+        }
+        
+        function cancelarLibro() {
+            modoEdicionLibro = false;
+            idLibroOriginal = null;
+            document.getElementById('formLibro').reset();
+            document.getElementById('libroId').readOnly = false;
+            document.getElementById('tituloFormLibro').textContent = 'Agregar Libro';
+            document.getElementById('btnGuardarLibro').textContent = 'Guardar';
+            document.getElementById('btnCancelarLibro').style.display = 'none';
+        }
+        
+        function eliminarAutor(id) {
+            if (confirm('¿Eliminar?')) {
+                fetch(`${API}/SvAutor?id=${id}`, {method: 'DELETE'})
+                    .then(res => {
+                        console.log('Status eliminar autor:', res.status);
+                        return res.json();
+                    })
+                    .then(data => {
+                        console.log('Respuesta:', data);
+                        cargarAutores();
+                    })
+                    .catch(err => {
+                        console.error('Error eliminando autor:', err);
+                    });
+            }
+        }
+        
+        function eliminarLibro(id) {
+            if (confirm('¿Eliminar?')) {
+                fetch(`${API}/SvLibro?id=${id}`, {method: 'DELETE'})
+                    .then(res => {
+                        console.log('Status eliminar libro:', res.status);
+                        return res.json();
+                    })
+                    .then(data => {
+                        console.log('Respuesta:', data);
+                        cargarLibros();
+                    })
+                    .catch(err => {
+                        console.error('Error eliminando libro:', err);
+                    });
+            }
+        }
+        
+        cargarAutores();
+        cargarLibros();
+    </script>
+</body>
+</html>

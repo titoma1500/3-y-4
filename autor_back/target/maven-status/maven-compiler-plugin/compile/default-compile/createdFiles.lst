@@ -1,0 +1,7 @@
+ec\edu\uta\autor\daos\LibroDAO.class
+ec\edu\uta\autor\models\Autor.class
+ec\edu\uta\autor\models\Libro.class
+ec\edu\uta\autor\servlets\SvAutor.class
+ec\edu\uta\autor\daos\AutorDAO.class
+ec\edu\uta\autor\servlets\SvLibro.class
+ec\edu\uta\autor\connection\Conexion.class
